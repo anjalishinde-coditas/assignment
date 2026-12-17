@@ -1,0 +1,220 @@
+// Every table has id (UUID), workspace_id, created_at and updated_at.
+// All timestamps are timestamptz in UTC (NFR-12).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Permission {
+  admin
+  member
+  viewer
+
+  @@map("permission")
+}
+
+model Workspace {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String
+  retentionYears Int      @default(7) @map("retention_years")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users            User[]
+  teams            Team[]
+  teamMembers      TeamMember[]
+  services         Service[]
+  incidents        Incident[]
+  incidentServices IncidentService[]
+  timelineEntries  TimelineEntry[]
+
+  @@map("workspace")
+}
+
+model User {
+  id                String     @id @default(uuid()) @db.Uuid
+  workspaceId       String     @map("workspace_id") @db.Uuid
+  name              String
+  email             String
+  timeZone          String     @default("UTC") @map("time_zone")
+  permission        Permission @default(member)
+  notificationPrefs Json       @default("{}") @map("notification_prefs")
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  teamMembers TeamMember[]
+
+  @@unique([workspaceId, email])
+  @@map("user")
+}
+
+model Team {
+  id                String   @id @default(uuid()) @db.Uuid
+  workspaceId       String   @map("workspace_id") @db.Uuid
+  name              String
+  slackChannelId    String?  @map("slack_channel_id")
+  oncallScheduleRef String?  @map("oncall_schedule_ref")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  members   TeamMember[]
+  services  Service[]
+
+  @@unique([workspaceId, name])
+  @@map("team")
+}
+
+model TeamMember {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  teamId      String   @map("team_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@map("team_member")
+}
+
+enum Severity {
+  SEV1
+  SEV2
+  SEV3
+  SEV4
+
+  @@map("severity")
+}
+
+enum IncidentStatus {
+  triage
+  investigating
+  mitigated
+  resolved
+  postmortem
+  closed
+
+  @@map("incident_status")
+}
+
+enum ServiceStatus {
+  operational
+  degraded
+  partial_outage
+  major_outage
+
+  @@map("service_status")
+}
+
+enum TimelineEntryType {
+  system
+  chat
+  manual
+  alert
+
+  @@map("timeline_entry_type")
+}
+
+/// Service catalogue (FR-1.4).
+model Service {
+  id               String        @id @default(uuid()) @db.Uuid
+  workspaceId      String        @map("workspace_id") @db.Uuid
+  name             String
+  description      String?
+  tier             Int?
+  status           ServiceStatus @default(operational)
+  ownerTeamId      String?       @map("owner_team_id") @db.Uuid
+  oncallServiceRef String?       @map("oncall_service_ref")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  ownerTeam Team?             @relation(fields: [ownerTeamId], references: [id], onDelete: SetNull)
+  incidents IncidentService[]
+
+  @@unique([workspaceId, name])
+  @@map("service")
+}
+
+/// The central table: every other incident table references it (FR-3.1, FR-6.4).
+model Incident {
+  id                String         @id @default(uuid()) @db.Uuid
+  workspaceId       String         @map("workspace_id") @db.Uuid
+  number            Int            @default(autoincrement())
+  title             String
+  summary           String?
+  severity          Severity
+  status            IncidentStatus @default(triage)
+  customerImpact    String?        @map("customer_impact")
+  currentHypothesis String?        @map("current_hypothesis")
+  impactStartedAt   DateTime?      @map("impact_started_at") @db.Timestamptz(3)
+  detectedAt        DateTime?      @map("detected_at") @db.Timestamptz(3)
+  declaredAt        DateTime       @default(now()) @map("declared_at") @db.Timestamptz(3)
+  mitigatedAt       DateTime?      @map("mitigated_at") @db.Timestamptz(3)
+  resolvedAt        DateTime?      @map("resolved_at") @db.Timestamptz(3)
+  nextUpdateDueAt   DateTime?      @map("next_update_due_at") @db.Timestamptz(3)
+  slackChannelId    String?        @map("slack_channel_id")
+  meetUrl           String?        @map("meet_url")
+  isPrivate         Boolean        @default(false) @map("is_private")
+  isDrill           Boolean        @default(false) @map("is_drill")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  services  IncidentService[]
+  timeline  TimelineEntry[]
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId, status])
+  @@map("incident")
+}
+
+/// Services affected by an incident, with their status during it (FR-3.2).
+model IncidentService {
+  id            String        @id @default(uuid()) @db.Uuid
+  workspaceId   String        @map("workspace_id") @db.Uuid
+  incidentId    String        @map("incident_id") @db.Uuid
+  serviceId     String        @map("service_id") @db.Uuid
+  serviceStatus ServiceStatus @default(degraded) @map("service_status")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  incident  Incident  @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  service   Service   @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([incidentId, serviceId])
+  @@index([serviceId])
+  @@map("incident_service")
+}
+
+/// Incident timeline (FR-6.1). Indexed for paging through 10,000 entries (NFR-4).
+model TimelineEntry {
+  id          String            @id @default(uuid()) @db.Uuid
+  workspaceId String            @map("workspace_id") @db.Uuid
+  incidentId  String            @map("incident_id") @db.Uuid
+  occurredAt  DateTime          @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  type        TimelineEntryType
+  authorId    String?           @map("author_id") @db.Uuid
+  content     String
+  metadata    Json              @default("{}")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  incident  Incident  @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([incidentId, occurredAt])
+  @@map("timeline_entry")
+}

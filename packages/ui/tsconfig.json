@@ -1,0 +1,4 @@
+{
+  "extends": "@incident/config/typescript/react.json",
+  "include": ["src"]
+}
