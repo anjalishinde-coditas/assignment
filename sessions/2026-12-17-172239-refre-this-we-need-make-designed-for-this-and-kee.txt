@@ -1,0 +1,1548 @@
+
+> refre this we need make designed for this and keep it light weight simple
+
+  Called Claude Artifacts 3 times (ctrl+o to expand)
+
+● Setting up a light, simple design canvas with 4 screens: dashboard, live
+  incident page, declare on phone, and postmortem. Writing the first screen now.
+
+  Made 2 scratchpad edits +132, called Claude Artifacts (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN
+
+● Dashboard is up. Now the live incident page.
+
+  Made 1 scratchpad edit +156, called Claude Artifacts (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN
+
+● Now the phone declare screen.
+
+  Made 1 scratchpad edit +89, called Claude Artifacts (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN
+
+● Last screen: the postmortem draft.
+
+  Made 1 scratchpad edit +101, called Claude Artifacts (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN
+
+● Quick fit check: the incident page runs slightly taller than its frame, so I'm
+  adjusting it.
+
+  Called Claude Artifacts 2 times (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN
+
+● I made a design canvas with 4 screens for the MVP, in a light and simple
+  style: ⧉ Incident management app designs
+  (https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN). It's private to you until
+  you share it.
+
+  Screens:
+  1. Dashboard
+     (https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN#artboard-Main): a table
+     of open incidents with filters for severity, service, team and status, the
+     next update due for each, and a red "Declare incident" button.
+  2. Live incident page
+     (https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN#artboard-Incident): a
+     bar showing the 6 states, customer impact and current hypothesis, and a
+     live timeline you can add notes to. A side panel shows the next update
+     countdown, roles, the status of each affected service, action items, and
+     links to Slack and Meet.
+  3. Declare incident (phone)
+     (https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN#artboard-Declare):
+     title, severity, service and a private toggle. You can tap a severity, and
+     a note below tells you what happens next (paging, Slack channel, how often
+     updates are due).
+  4. Postmortem draft
+     (https://claude.ai/artifact/YT96SJSYcwBWWmKPzo2ZbN#artboard-Postmortem): an
+     editor page with the timeline filled in from the incident, key times,
+     follow-up items and tags.
+
+  The screens link to each other in Play mode: dashboard → incident →
+  postmortem, and declare → incident.
+
+  Choices I made without asking:
+  - You have no design system, so I made a plain look: the Inter font, a white
+    and light grey background, one blue for main actions, and red only for SEV1
+    and the declare button.
+  - The incidents, names and times are made-up sample data.
+  - Search, Services and Admin are in the menu but don't have screens yet. I
+    left them out to keep this small, and can add them if you want.
+
+  I checked by reading through each screen's layout, not by viewing them. The
+  incident page was a little taller than its frame, so I made the frame taller.
+  The other screens fit.
+
+> <ide_opened_file>The user opened the file
+  c:\Users\anjali.shinde_codita\AppData\Local\Temp\claude\s\313714780560\scratc
+  hpad\design\project\Incident.dc.html in the IDE. This may or may not be
+  related to the current task.</ide_opened_file>
+
+> Based on design divide feature module and satr implemenation
+  please write api integration
+  make sure we follow coding staandards and have shared componnet propelry
+  places keep the applciation light weight
+
+● I'll start by looking at what's already in the repo.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● The backend has only a health endpoint and the database only workspace, user
+  and team tables, so I'm building a thin vertical slice. First I'm checking
+  that dependencies are installed and the database is running. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Dependencies are installed and the local Postgres is running, so end-to-end
+  testing is possible. I'm building the shared contract first, then the DB, API
+  and web layers. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(packages\shared\src\incident-state-machine.ts)
+  ⎿  Wrote 40 lines to packages\shared\src\incident-state-machine.ts
+       1 import { type IncidentStatus, type Severity } from './enums';
+       2
+       3 /**
+       4  * Allowed status moves (M2). Forward one step at a time, plus M
+         itigated back to
+       5  * Investigating when the fix does not hold. The API and web app
+          both read this map.
+       6  */
+       7 const TRANSITIONS: Record<IncidentStatus, readonly IncidentStatu
+         s[]> = {
+     … +33 lines (ctrl+o to expand)
+
+● Write(packages\shared\src\schemas\service.ts)
+  ⎿  Wrote 12 lines to packages\shared\src\schemas\service.ts
+       1 import { z } from 'zod';
+       2 import { serviceStatusSchema } from '../enums';
+       3
+       4 /** A service in the catalogue (FR-1.4), as the API returns it.
+         */
+       5 export const serviceSchema = z.object({
+       6   id: z.string().uuid(),
+       7   name: z.string(),
+       8   status: serviceStatusSchema,
+       9 });
+     … +3 lines (ctrl+o to expand)
+
+● Write(packages\shared\src\schemas\incident.ts)
+  ⎿  Wrote 74 lines to packages\shared\src\schemas\incident.ts
+       1 import { z } from 'zod';
+       2 import { incidentStatusSchema, serviceStatusSchema, severitySche
+         ma } from '../enums';
+       3
+       4 const isoDate = z.string().datetime();
+       5
+       6 /** A service as affected by one incident, with its status durin
+         g the incident (FR-3.2). */
+       7 export const affectedServiceSchema = z.object({
+       8   id: z.string().uuid(),
+     … +66 lines (ctrl+o to expand)
+
+● Write(packages\shared\src\schemas\timeline.ts)
+  ⎿  Wrote 34 lines to packages\shared\src\schemas\timeline.ts
+       1 import { z } from 'zod';
+       2
+       3 export const TIMELINE_ENTRY_TYPES = ['system', 'chat', 'manual',
+          'alert'] as const;
+       4 export const timelineEntryTypeSchema = z.enum(TIMELINE_ENTRY_TYP
+         ES);
+       5 export type TimelineEntryType = z.infer<typeof timelineEntryType
+         Schema>;
+       6
+       7 /** One timeline entry (FR-6.1). */
+     … +27 lines (ctrl+o to expand)
+
+● Write(packages\shared\src\index.ts)
+  ⎿  Added 4 lines
+      1  export * from './enums';
+      2 +export * from './incident-state-machine';                       
+      3  export * from './schemas/health';
+      4 +export * from './schemas/incident';                             
+      5 +export * from './schemas/service';                              
+      6 +export * from './schemas/timeline';                             
+
+● Write(packages\shared\src\incident-state-machine.test.ts)
+  ⎿  Wrote 30 lines to packages\shared\src\incident-state-machine.test.ts
+       1 import { describe, expect, it } from 'vitest';
+       2 import { INCIDENT_STATUSES } from './enums';
+       3 import { canTransition, isOpenStatus, nextStatuses } from './inc
+         ident-state-machine';
+       4
+       5 describe('incident state machine', () => {
+       6   it('moves forward one step at a time', () => {
+       7     expect(canTransition('triage', 'investigating')).toBe(true);
+       8     expect(canTransition('triage', 'resolved')).toBe(false);
+       9     expect(canTransition('resolved', 'postmortem')).toBe(true);
+     … +21 lines (ctrl+o to expand)
+
+● Now the database models.
+
+  Ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● No Python here and pnpm isn't on the bash PATH, so I'll use the Edit tool and
+  check for pnpm another way.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+● Update(packages\db\prisma\schema.prisma)
+  ⎿  Added 7 lines, removed 3 lines
+      25    createdAt      DateTime @default(now()) @map("created_at") @d
+          b.Timestamptz(3)
+      26    updatedAt      DateTime @updatedAt @map("updated_at") @db.Tim
+          estamptz(3)
+      27 
+      28 -  users       User[]                                           
+      29 -  teams       Team[]                                           
+      30 -  teamMembers TeamMember[]                                     
+      28 +  users            User[]                                      
+      29 +  teams            Team[]                                      
+      30 +  teamMembers      TeamMember[]                                
+      31 +  services         Service[]                                   
+      32 +  incidents        Incident[]                                  
+      33 +  incidentServices IncidentService[]                           
+      34 +  timelineEntries  TimelineEntry[]                             
+      35 
+      36    @@map("workspace")
+      37  }
+
+● Update(packages\db\prisma\schema.prisma)
+  ⎿  Added 1 line
+      65 
+      66    workspace Workspace    @relation(fields: [workspaceId], refer
+          ences: [id], onDelete: Restrict)
+      67    members   TeamMember[]
+      68 +  services  Service[]                                          
+      69 
+      70    @@unique([workspaceId, name])
+      71    @@map("team")
+
+● Expected; the models come next.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Migration generated. Now I'll make sure no tool output leaked into the SQL
+  file, update the seed with sample services, and apply both.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(packages\db\src\index.ts)
+  ⎿  Added 6 lines
+      1  export * from '@prisma/client';
+      2 +                                                                
+      3 +/**                                                             
+      4 + * Fixed ID of the single MVP workspace, stable across environme
+        +nts. Every record                                               
+      5 + * still carries workspace_id so the app can go multi-tenant lat
+        +er.                                                             
+      6 + */                                                             
+      7 +export const DEFAULT_WORKSPACE_ID = '00000000-0000-4000-8000-000
+        +000000001';                                                     
+
+● Write(packages\db\prisma\seed.ts)
+  ⎿  Added 12 lines, removed 2 lines
+       1  import { PrismaClient } from '@prisma/client';
+       2 +import { DEFAULT_WORKSPACE_ID } from '../src/index';           
+       3 
+       4  const prisma = new PrismaClient();
+       5 
+       5 -// Fixed ID so the single MVP workspace is stable across enviro
+         -nments.                                                        
+       6 -const DEFAULT_WORKSPACE_ID = '00000000-0000-4000-8000-000000000
+         -001';                                                          
+       6 +/** Starter catalogue so incidents can be declared locally. Adm
+         +ins manage it in M1. */                                        
+       7 +const SEED_SERVICES = ['Checkout API', 'Payments', 'Search', 'N
+         +otifications', 'Admin console'];                               
+       8 
+       9  async function main() {
+      10    const workspace = await prisma.workspace.upsert({
+     ...
+      13      create: { id: DEFAULT_WORKSPACE_ID, name: 'Default workspac
+          e' },
+      14    });
+      15    console.log(`Seeded workspace "${workspace.name}" (${workspac
+          e.id})`);
+      16 +                                                               
+      17 +  for (const name of SEED_SERVICES) {                          
+      18 +    await prisma.service.upsert({                              
+      19 +      where: { workspaceId_name: { workspaceId: workspace.id, n
+         +ame } },                                                       
+      20 +      update: {},                                              
+      21 +      create: { workspaceId: workspace.id, name },             
+      22 +    });                                                        
+      23 +  }                                                            
+      24 +  console.log(`Seeded ${SEED_SERVICES.length} services`);      
+      25  }
+      26 
+      27  main()
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Root scripts call bare pnpm, so I'll run the db package scripts directly.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Database is migrated and seeded. Now the API modules.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(apps\api\src\common\zod-validation.pipe.ts)
+  ⎿  Wrote 21 lines to apps\api\src\common\zod-validation.pipe.ts
+      1 import { BadRequestException, type PipeTransform } from '@nestjs/
+        common';
+      2 import { type ZodType, type ZodTypeDef } from 'zod';
+      3
+      4 /**
+      5  * Validates a body or query against a schema from @incident/shar
+        ed, so the API and
+      6  * web app check input with the same rules. Answers 400 with one
+        message per field.
+      7  */
+     … +14 lines (ctrl+o to expand)
+
+● Write(apps\api\src\common\workspace-context.ts)
+  ⎿  Wrote 13 lines to apps\api\src\common\workspace-context.ts
+       1 import { Injectable } from '@nestjs/common';
+       2 import { DEFAULT_WORKSPACE_ID } from '@incident/db';
+       3
+       4 /**
+       5  * The caller's workspace. Every query filters by it. Until Goog
+         le sign-in lands it is
+       6  * the single MVP workspace; then it comes from the session, and
+          only this class changes.
+       7  */
+       8 @Injectable()
+     … +5 lines (ctrl+o to expand)
+
+● Write(apps\api\src\common\common.module.ts)
+  ⎿  Wrote 9 lines to apps\api\src\common\common.module.ts
+      1 import { Global, Module } from '@nestjs/common';
+      2 import { WorkspaceContext } from './workspace-context';
+      3
+      4 @Global()
+      5 @Module({
+      6   providers: [WorkspaceContext],
+      7   exports: [WorkspaceContext],
+      8 })
+      9 export class CommonModule {}
+
+● Write(apps\api\src\services\services.service.ts)
+  ⎿  Wrote 20 lines to apps\api\src\services\services.service.ts
+       1 import { Injectable } from '@nestjs/common';
+       2 import { type Service } from '@incident/shared';
+       3 import { WorkspaceContext } from '../common/workspace-context';
+       4 import { PrismaService } from '../prisma/prisma.service';
+       5
+       6 @Injectable()
+       7 export class ServicesService {
+       8   constructor(
+       9     private readonly prisma: PrismaService,
+      10     private readonly workspace: WorkspaceContext,
+     … +10 lines (ctrl+o to expand)
+
+● Write(apps\api\src\services\services.controller.ts)
+  ⎿  Wrote 14 lines to apps\api\src\services\services.controller.ts
+       1 import { Controller, Get } from '@nestjs/common';
+       2 import { type Service } from '@incident/shared';
+       3 import { ServicesService } from './services.service';
+       4
+       5 @Controller('services')
+       6 export class ServicesController {
+       7   constructor(private readonly services: ServicesService) {}
+       8
+       9   /** Service catalogue, for the declare form and dashboard filt
+         ers (FR-1.4). */
+     … +5 lines (ctrl+o to expand)
+
+● Write(apps\api\src\services\services.module.ts)
+  ⎿  Wrote 9 lines to apps\api\src\services\services.module.ts
+      1 import { Module } from '@nestjs/common';
+      2 import { ServicesController } from './services.controller';
+      3 import { ServicesService } from './services.service';
+      4
+      5 @Module({
+      6   controllers: [ServicesController],
+      7   providers: [ServicesService],
+      8 })
+      9 export class ServicesModule {}
+
+● Now the incidents module: mapper, service, controllers.
+
+● Write(apps\api\src\incidents\incident.mapper.ts)
+  ⎿  Wrote 60 lines to apps\api\src\incidents\incident.mapper.ts
+       1 import { type Prisma } from '@incident/db';
+       2 import {
+       3   type IncidentDetail,
+       4   type IncidentSummary,
+       5   type TimelineEntry,
+       6 } from '@incident/shared';
+       7
+       8 /** Relations every incident response needs. Use with findMany/f
+         indFirst `include`. */
+       9 export const incidentInclude = {
+     … +51 lines (ctrl+o to expand)
+
+● Write(apps\api\src\incidents\incidents.service.ts)
+  ⎿  Wrote 155 lines to apps\api\src\incidents\incidents.service.ts
+       1 import {
+       2   BadRequestException,
+       3   ConflictException,
+       4   Injectable,
+       5   NotFoundException,
+       6 } from '@nestjs/common';
+       7 import { type Prisma } from '@incident/db';
+       8 import {
+       9   canTransition,
+      10   declareIncidentSchema,
+     … +145 lines (ctrl+o to expand)
+
+● Write(apps\api\src\incidents\timeline.service.ts)
+  ⎿  Wrote 58 lines to apps\api\src\incidents\timeline.service.ts
+       1 import { Injectable, NotFoundException } from '@nestjs/common';
+       2 import {
+       3   TIMELINE_PAGE_SIZE,
+       4   type CreateTimelineEntryInput,
+       5   type TimelineEntry,
+       6   type TimelinePage,
+       7 } from '@incident/shared';
+       8 import { WorkspaceContext } from '../common/workspace-context';
+       9 import { PrismaService } from '../prisma/prisma.service';
+      10 import { toTimelineEntry } from './incident.mapper';
+     … +48 lines (ctrl+o to expand)
+
+● Write(apps\api\src\incidents\incidents.controller.ts)
+  ⎿  Wrote 57 lines to apps\api\src\incidents\incidents.controller.ts
+       1 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Pos
+         t, Query } from '@nestjs/common';
+       2 import {
+       3   changeStatusSchema,
+       4   declareIncidentSchema,
+       5   incidentListQuerySchema,
+       6   updateIncidentSchema,
+       7   type ChangeStatusInput,
+       8   type IncidentDetail,
+       9   type IncidentSummary,
+     … +48 lines (ctrl+o to expand)
+
+● Write(apps\api\src\incidents\timeline.controller.ts)
+  ⎿  Wrote 32 lines to apps\api\src\incidents\timeline.controller.ts
+       1 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Quer
+         y } from '@nestjs/common';
+       2 import {
+       3   createTimelineEntrySchema,
+       4   timelineQuerySchema,
+       5   type CreateTimelineEntryInput,
+       6   type TimelineEntry,
+       7   type TimelinePage,
+       8 } from '@incident/shared';
+       9 import { type z } from 'zod';
+     … +23 lines (ctrl+o to expand)
+● Write(apps\api\src\incidents\incidents.module.ts)
+  ⎿  Wrote 11 lines to apps\api\src\incidents\incidents.module.ts
+       1 import { Module } from '@nestjs/common';
+       2 import { IncidentsController } from './incidents.controller';
+       3 import { IncidentsService } from './incidents.service';
+       4 import { TimelineController } from './timeline.controller';
+       5 import { TimelineService } from './timeline.service';
+       6
+       7 @Module({
+       8   controllers: [IncidentsController, TimelineController],
+       9   providers: [IncidentsService, TimelineService],
+      10 })
+     … +1 line (ctrl+o to expand)
+
+● Write(apps\api\src\app.module.ts)
+  ⎿  Added 13 lines, removed 1 line
+       1  import { Module } from '@nestjs/common';
+       2  import { APP_FILTER } from '@nestjs/core';
+       3  import { SentryGlobalFilter, SentryModule } from '@sentry/nestj
+          s/setup';
+       4 +import { CommonModule } from './common/common.module';         
+       5  import { ConfigModule } from './config/config.module';
+       6  import { HealthModule } from './health/health.module';
+       7 +import { IncidentsModule } from './incidents/incidents.module';
+       8  import { LoggerModule } from './logger.module';
+       9  import { PrismaModule } from './prisma/prisma.module';
+      10 +import { ServicesModule } from './services/services.module';   
+      11 
+      12  @Module({
+      10 -  imports: [SentryModule.forRoot(), ConfigModule, LoggerModule,
+         - PrismaModule, HealthModule],                                  
+      13 +  imports: [                                                   
+      14 +    SentryModule.forRoot(),                                    
+      15 +    ConfigModule,                                              
+      16 +    LoggerModule,                                              
+      17 +    PrismaModule,                                              
+      18 +    CommonModule,                                              
+      19 +    HealthModule,                                              
+      20 +    ServicesModule,                                            
+      21 +    IncidentsModule,                                           
+      22 +  ],                                                           
+      23    providers: [{ provide: APP_FILTER, useClass: SentryGlobalFilt
+          er }],
+      24  })
+      25  export class AppModule {}
+
+● Write(apps\api\src\incidents\incidents.service.test.ts)
+  ⎿  Wrote 58 lines to apps\api\src\incidents\incidents.service.test.ts
+       1 import { ConflictException } from '@nestjs/common';
+       2 import { describe, expect, it, vi } from 'vitest';
+       3 import { type WorkspaceContext } from '../common/workspace-conte
+         xt';
+       4 import { type PrismaService } from '../prisma/prisma.service';
+       5 import { IncidentsService, nextUpdateDue } from './incidents.ser
+         vice';
+       6
+       7 const ID = '11111111-1111-4111-8111-111111111111';
+       8
+     … +50 lines (ctrl+o to expand)
+
+● Update(apps\api\src\incidents\incident.mapper.ts)
+  ⎿  Added 2 lines, removed 6 lines
+      1 -import { type Prisma } from '@incident/db';                     
+      2 -import {                                                        
+      3 -  type IncidentDetail,                                          
+      4 -  type IncidentSummary,                                         
+      5 -  type TimelineEntry,                                           
+      6 -} from '@incident/shared';                                      
+      1 +import { type Prisma, type TimelineEntry as TimelineEntryModel }
+        + from '@incident/db';                                           
+      2 +import { type IncidentDetail, type IncidentSummary, type Timelin
+        +eEntry } from '@incident/shared';                               
+      3 
+      4  /** Relations every incident response needs. Use with findMany/f
+         indFirst `include`. */
+      5  export const incidentInclude = {
+
+● Update(apps\api\src\incidents\incident.mapper.ts)
+  ⎿  Added 1 line, removed 4 lines
+      10  } satisfies Prisma.IncidentInclude;
+      11 
+      12  type IncidentRow = Prisma.IncidentGetPayload<{ include: typeof
+          incidentInclude }>;
+      13 -type TimelineRow = Pick<                                       
+      14 -  Prisma.TimelineEntryGetPayload<object>,                      
+      15 -  'id' | 'occurredAt' | 'type' | 'content'                     
+      16 ->;                                                             
+      13 +type TimelineRow = Pick<TimelineEntryModel, 'id' | 'occurredAt'
+         + | 'type' | 'content'>;                                        
+      14 
+      15  const iso = (d: Date | null): string | null => (d ? d.toISOStri
+          ng() : null);
+      16 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The API is clean on typecheck, lint and tests. Now I'll start it and test the
+  endpoints for real.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Every API endpoint checks out, including the 409, 400, 404, notes, paging and
+  filters, so I'm leaving the API running for the web check. Next I'll sort the
+  web components, putting generic ones in packages/ui and incident-specific ones
+  in the feature folder. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(packages\ui\src\components\badge.tsx)
+  ⎿  Wrote 28 lines to packages\ui\src\components\badge.tsx
+       1 import { cva, type VariantProps } from 'class-variance-authority
+         ';
+       2 import type * as React from 'react';
+       3 import { cn } from '../lib/utils';
+       4
+       5 const badgeVariants = cva(
+       6   'inline-flex items-center gap-1.5 whitespace-nowrap rounded px
+         -2 py-0.5 text-xs font-semibold',
+       7   {
+       8     variants: {
+     … +20 lines (ctrl+o to expand)
+
+● Write(packages\ui\src\components\form-controls.tsx)
+  ⎿  Wrote 31 lines to packages\ui\src\components\form-controls.tsx
+      1 import type * as React from 'react';
+      2 import { cn } from '../lib/utils';
+      3
+      4 const control =
+      5   'w-full rounded-md border border-input bg-background px-3 text-
+        sm placeholder:text-muted-foreground focus-visible:outline-none f
+        ocus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-a
+        llowed disabled:opacity-50 aria-[invalid=true]:border-destructive
+        ';
+      6
+     … +25 lines (ctrl+o to expand)
+
+● Write(packages\ui\src\components\table.tsx)
+  ⎿  Wrote 39 lines to packages\ui\src\components\table.tsx
+       1 import type * as React from 'react';
+       2 import { cn } from '../lib/utils';
+       3
+       4 /** Scrolls sideways on narrow screens instead of squashing colu
+         mns. */
+       5 export function Table({ className, ...props }: React.TableHTMLAt
+         tributes<HTMLTableElement>) {
+       6   return (
+       7     <div className="w-full overflow-x-auto">
+       8       <table className={cn('w-full caption-bottom text-sm', clas
+     … +32 lines (~1 KB) (ctrl+o to expand)
+
+● Write(packages\ui\src\index.ts)
+  ⎿  Added 3 lines
+      1 +export * from './components/badge';                             
+      2  export * from './components/button';
+      3  export * from './components/card';
+      4 +export * from './components/form-controls';                     
+      5 +export * from './components/table';                             
+      6  export { cn } from './lib/utils';
+
+● Now the theme tokens: a blue primary and a warning colour, to match the
+  design.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Now the web app's core layer: API client, formatting and shared app
+  components.
+
+● Write(apps\web\src\lib\api-client.ts)
+  ⎿  Wrote 79 lines to apps\web\src\lib\api-client.ts
+      1 import { type ZodType, type ZodTypeDef } from 'zod';
+      2
+      3 /** Base path of the API. The dev server proxies /api to the Nest
+        JS app. */
+      4 export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
+      5
+      6 export interface FieldIssue {
+      7   path: string;
+      8   message: string;
+      9 }
+     … +70 lines (ctrl+o to expand)
+
+● Write(apps\web\src\lib\format.ts)
+  ⎿  Added 26 lines
+       5      timeStyle: 'medium',
+       6    }).format(new Date(iso));
+       7  }
+       8 +                                                               
+       9 +/** Local clock time, e.g. "10:28". */                         
+      10 +export function formatTime(iso: string, locale?: string): strin
+         +g {                                                            
+      11 +  return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }
+         +).format(new Date(iso));                                       
+      12 +}                                                              
+      13 +                                                               
+      14 +/** The same instant in UTC, for hover titles (NFR-12). */     
+      15 +export function formatUtc(iso: string): string {               
+      16 +  return `${new Date(iso).toISOString().slice(0, 16).replace('T
+         +', ' ')} UTC`;                                                 
+      17 +}                                                              
+      18 +                                                               
+      19 +const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [       
+      20 +  ['day', 86_400_000],                                         
+      21 +  ['hour', 3_600_000],                                         
+      22 +  ['minute', 60_000],                                          
+      23 +];                                                             
+      24 +                                                               
+      25 +/** "in 8 minutes", "49 minutes ago", "now". */                
+      26 +export function formatRelative(iso: string, now: number = Date.
+         +now(), locale?: string): string {                              
+      27 +  const diff = new Date(iso).getTime() - now;                  
+      28 +  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'a
+         +uto' });                                                       
+      29 +  for (const [unit, ms] of UNITS) {                            
+      30 +    if (Math.abs(diff) >= ms) return rtf.format(Math.round(diff
+         + / ms), unit);                                                 
+      31 +  }                                                            
+      32 +  return rtf.format(0, 'minute');                              
+      33 +}                                                              
+
+● Write(apps\web\src\lib\format.test.ts)
+  ⎿  Added 21 lines, removed 1 line
+       1  import { describe, expect, it } from 'vitest';
+       2 -import { formatLocal } from './format';                        
+       2 +import { formatLocal, formatRelative, formatUtc } from './forma
+         +t';                                                            
+       3 
+       4  describe('formatLocal', () => {
+       5    it('formats an ISO timestamp', () => {
+       6      expect(formatLocal('2026-12-17T10:00:00.000Z', 'en-GB')).to
+          Match(/2026/);
+       7    });
+       8  });
+       9 +                                                               
+      10 +describe('formatUtc', () => {                                  
+      11 +  it('shows minutes in UTC', () => {                           
+      12 +    expect(formatUtc('2026-12-17T10:05:59.000Z')).toBe('2026-12
+         +-17 10:05 UTC');                                               
+      13 +  });                                                          
+      14 +});                                                            
+      15 +                                                               
+      16 +describe('formatRelative', () => {                             
+      17 +  const now = new Date('2026-12-17T10:00:00Z').getTime();      
+      18 +                                                               
+      19 +  it('describes future and past times', () => {                
+      20 +    expect(formatRelative('2026-12-17T10:08:00Z', now, 'en')).t
+         +oBe('in 8 minutes');                                           
+      21 +    expect(formatRelative('2026-12-17T09:11:00Z', now, 'en')).t
+         +oBe('49 minutes ago');                                         
+      22 +    expect(formatRelative('2026-12-17T12:00:00Z', now, 'en')).t
+         +oBe('in 2 hours');                                             
+      23 +  });                                                          
+      24 +                                                               
+      25 +  it('says now under a minute', () => {                        
+      26 +    expect(formatRelative('2026-12-17T10:00:20Z', now, 'en')).t
+         +oBe('this minute');                                            
+      27 +  });                                                          
+      28 +});                                                            
+
+● Write(apps\web\src\hooks\use-now.ts)
+  ⎿  Wrote 11 lines to apps\web\src\hooks\use-now.ts
+       1 import { useEffect, useState } from 'react';
+       2
+       3 /** Current time in ms, refreshed on an interval, so relative ti
+         mes stay correct. */
+       4 export function useNow(intervalMs = 30_000): number {
+       5   const [now, setNow] = useState(() => Date.now());
+       6   useEffect(() => {
+       7     const id = window.setInterval(() => setNow(Date.now()), inte
+         rvalMs);
+       8     return () => window.clearInterval(id);
+     … +3 lines (ctrl+o to expand)
+
+● Write(apps\web\src\components\timestamp.tsx)
+  ⎿  Wrote 25 lines to apps\web\src\components\timestamp.tsx
+      1 import { useNow } from '@/hooks/use-now';
+      2 import { formatLocal, formatRelative, formatTime, formatUtc } fro
+        m '@/lib/format';
+      3
+      4 interface TimestampProps {
+      5   iso: string;
+      6   /** time: "10:28", relative: "in 8 minutes", full: date and tim
+        e. */
+      7   format?: 'time' | 'relative' | 'full';
+      8   className?: string;
+     … +17 lines (ctrl+o to expand)
+
+● Write(apps\web\src\components\query-status.tsx)
+  ⎿  Wrote 27 lines to apps\web\src\components\query-status.tsx
+       1 import { Button } from '@incident/ui';
+       2
+       3 /** Loading line shared by every screen. */
+       4 export function Loading({ label = 'Loading…' }: { label?: string
+          }) {
+       5   return (
+       6     <p role="status" className="py-8 text-center text-sm text-mu
+         ted-foreground">
+       7       {label}
+       8     </p>
+     … +19 lines (ctrl+o to expand)
+
+● The web app doesn't depend on zod directly, so I'll use a small structural
+  schema type instead of adding a dependency.
+
+● Update(apps\web\src\lib\api-client.ts)  ⎿  Added 4 lines, removed 1 line
+      1 -import { type ZodType, type ZodTypeDef } from 'zod';            
+      1 +/** Any Zod schema from @incident/shared (typed structurally, so
+        + the app needs no zod dependency). */                           
+      2 +interface Schema<T> {                                           
+      3 +  safeParse(data: unknown): { success: true; data: T } | { succe
+        +ss: false };                                                    
+      4 +}                                                               
+      5 
+      6  /** Base path of the API. The dev server proxies /api to the Nes
+         tJS app. */
+      7  export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
+
+● Update(apps\web\src\lib\api-client.ts)
+  ⎿  Added 1 line, removed 1 line
+      25 
+      26  interface RequestOptions<T> {
+      27    /** Schema from @incident/shared; every response is checked a
+          gainst it. */
+      28 -  schema: ZodType<T, ZodTypeDef, unknown>;                     
+      28 +  schema: Schema<T>;                                           
+      29    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+      30    body?: unknown;
+      31    query?: Record<string, string | undefined>;
+
+● Now the feature modules: health, services, then incidents.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(apps\web\src\features\health\health-api.ts)
+  ⎿  Wrote 16 lines to apps\web\src\features\health\health-api.ts
+       1 import { healthResponseSchema, type HealthResponse } from '@inci
+         dent/shared';
+       2 import { useQuery } from '@tanstack/react-query';
+       3 import { API_BASE } from '@/lib/api-client';
+       4
+       5 /** A degraded API answers 503 with a valid body, so parse befor
+         e checking ok. */
+       6 async function fetchHealth(): Promise<HealthResponse> {
+       7   const res = await fetch(`${API_BASE}/health`, { credentials: '
+         include' });
+     … +9 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\health\api-status.tsx)
+  ⎿  Wrote 22 lines to apps\web\src\features\health\api-status.tsx
+       1 import { cn } from '@incident/ui';
+       2 import { useHealth } from './health-api';
+       3
+       4 /** Small dot in the header: green when the API and database ans
+         wer. */
+       5 export function ApiStatus() {
+       6   const { data, isError } = useHealth();
+       7   const ok = data?.status === 'ok';
+       8   const label = isError ? 'API unreachable' : !data ? 'Connectin
+         g…' : ok ? 'Live' : 'Degraded';
+     … +14 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\services\services-api.ts)
+  ⎿  Wrote 16 lines to apps\web\src\features\services\services-api.ts
+       1 import { serviceListSchema } from '@incident/shared';
+       2 import { useQuery } from '@tanstack/react-query';
+       3 import { apiRequest } from '@/lib/api-client';
+       4
+       5 export const serviceKeys = {
+       6   all: ['services'] as const,
+       7 };
+       8
+       9 /** Service catalogue (FR-1.4). Changes rarely, so cache it for
+         5 minutes. */
+     … +7 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\incidents-api.ts)
+  ⎿  Wrote 52 lines to apps\web\src\features\incidents\incidents-api.ts
+       1 import {
+       2   incidentDetailSchema,
+       3   incidentListSchema,
+       4   timelineEntrySchema,
+       5   timelinePageSchema,
+       6   type ChangeStatusInput,
+       7   type CreateTimelineEntryInput,
+       8   type DeclareIncidentInput,
+       9   type IncidentListQuery,
+      10   type UpdateIncidentInput,
+     … +42 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\incidents-queries.ts)
+  ⎿  Wrote 97 lines to apps\web\src\features\incidents\incidents-queries.ts
+       1 import {
+       2   type ChangeStatusInput,
+       3   type CreateTimelineEntryInput,
+       4   type DeclareIncidentInput,
+       5   type IncidentDetail,
+       6   type IncidentListQuery,
+       7   type UpdateIncidentInput,
+       8 } from '@incident/shared';
+       9 import {
+      10   useInfiniteQuery,
+     … +87 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\labels.ts)
+  ⎿  Wrote 29 lines to apps\web\src\features\incidents\labels.ts
+       1 import { type IncidentStatus, type ServiceStatus, type Severity
+         } from '@incident/shared';
+       2
+       3 export const STATUS_LABEL: Record<IncidentStatus, string> = {
+       4   triage: 'Triage',
+       5   investigating: 'Investigating',
+       6   mitigated: 'Mitigated',
+       7   resolved: 'Resolved',
+       8   postmortem: 'Postmortem',
+       9   closed: 'Closed',
+     … +20 lines (ctrl+o to expand)
+
+● Update(apps\web\src\features\incidents\incidents-api.ts)
+  ⎿  Added 1 line, removed 1 line
+      16    list: (filters: IncidentListQuery, signal?: AbortSignal) =>
+      17      apiRequest('/incidents', {
+      18        schema: incidentListSchema,
+      19 -      query: { ...filters, open: filters.open },               
+      19 +      query: filters,                                          
+      20        signal,
+      21      }),
+      22 
+
+● Now the incident components from the design.
+
+● Write(apps\web\src\features\incidents\components\severity-badge.tsx)
+  ⎿  Wrote 13 lines to
+     apps\web\src\features\incidents\components\severity-badge.tsx
+      1 import { type Severity } from '@incident/shared';
+      2 import { Badge, type BadgeProps } from '@incident/ui';
+      3
+      4 const VARIANT: Record<Severity, BadgeProps['variant']> = {
+      5   SEV1: 'destructive',
+      6   SEV2: 'warning',
+      7   SEV3: 'secondary',
+      8   SEV4: 'secondary',
+      9 };
+     … +4 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\status-label.tsx)
+  ⎿  Wrote 22 lines to
+     apps\web\src\features\incidents\components\status-label.tsx
+       1 import { type IncidentStatus } from '@incident/shared';
+       2 import { cn } from '@incident/ui';
+       3 import { STATUS_LABEL } from '../labels';
+       4
+       5 const DOT: Record<IncidentStatus, string> = {
+       6   triage: 'bg-muted-foreground',
+       7   investigating: 'bg-amber-600',
+       8   mitigated: 'bg-primary',
+       9   resolved: 'bg-green-600',
+      10   postmortem: 'bg-green-600',
+     … +12 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\incident-filters.tsx)
+  ⎿  Wrote 58 lines to
+     apps\web\src\features\incidents\components\incident-filters.tsx
+      1 import { OPEN_STATUSES, SEVERITIES, type IncidentListQuery } from
+         '@incident/shared';
+      2 import { Label, Select } from '@incident/ui';
+      3 import { useServices } from '@/features/services/services-api';
+      4 import { STATUS_LABEL } from '../labels';
+      5
+      6 interface IncidentFiltersProps {
+      7   value: IncidentListQuery;
+      8   onChange: (next: IncidentListQuery) => void;
+      9 }
+     … +49 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\incidents-table.tsx)
+  ⎿  Wrote 67 lines to
+     apps\web\src\features\incidents\components\incidents-table.tsx
+       1 import { type IncidentSummary } from '@incident/shared';
+       2 import { Table, TableBody, TableCell, TableHead, TableHeader, Ta
+         bleRow } from '@incident/ui';
+       3 import { Link } from 'react-router';
+       4 import { Timestamp } from '@/components/timestamp';
+       5 import { incidentRef } from '../labels';
+       6 import { SeverityBadge } from './severity-badge';
+       7 import { StatusLabel } from './status-label';
+       8
+       9 export function IncidentsTable({ incidents }: { incidents: Incid
+     … +59 lines (~2 KB) (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\status-stepper.tsx)
+  ⎿  Wrote 30 lines to
+     apps\web\src\features\incidents\components\status-stepper.tsx
+       1 import { INCIDENT_STATUSES, type IncidentStatus } from '@inciden
+         t/shared';
+       2 import { cn } from '@incident/ui';
+       3 import { STATUS_LABEL } from '../labels';
+       4
+       5 /** The 6 states as a progress bar; the current one is marked fo
+         r screen readers. */
+       6 export function StatusStepper({ status }: { status: IncidentStat
+         us }) {
+       7   const current = INCIDENT_STATUSES.indexOf(status);
+     … +23 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\status-actions.tsx)
+  ⎿  Wrote 38 lines to
+     apps\web\src\features\incidents\components\status-actions.tsx
+      1 import { nextStatuses, type IncidentStatus } from '@incident/shar
+        ed';
+      2 import { Button } from '@incident/ui';
+      3 import { STATUS_LABEL } from '../labels';
+      4 import { useChangeStatus } from '../incidents-queries';
+      5
+      6 interface StatusActionsProps {
+      7   incidentId: string;
+      8   status: IncidentStatus;
+      9 }
+     … +29 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\editable-text.tsx)
+  ⎿  Wrote 58 lines to
+     apps\web\src\features\incidents\components\editable-text.tsx
+       1 import { Button, Textarea } from '@incident/ui';
+       2 import { useId, useState } from 'react';
+       3
+       4 interface EditableTextProps {
+       5   label: string;
+       6   value: string | null;
+       7   placeholder: string;
+       8   saving: boolean;
+       9   onSave: (value: string | null) => Promise<unknown>;
+      10 }
+     … +48 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\incident-sidebar.tsx)
+  ⎿  Wrote 67 lines to
+     apps\web\src\features\incidents\components\incident-sidebar.tsx
+       1 import { type IncidentDetail } from '@incident/shared';
+       2 import { Card, CardContent, CardHeader, CardTitle, cn } from '@i
+         ncident/ui';
+       3 import { Timestamp } from '@/components/timestamp';
+       4 import { SERVICE_STATUS_LABEL } from '../labels';
+       5
+       6 /** Right-hand column of the incident page: update due, services
+         , key times. */
+       7 export function IncidentSidebar({ incident }: { incident: Incide
+         ntDetail }) {
+     … +60 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\incident-timeline.tsx)
+  ⎿  Wrote 100 lines to
+     apps\web\src\features\incidents\components\incident-timeline.tsx
+       1 import { Button, Card, CardContent, CardHeader, CardTitle, Input
+          } from '@incident/ui';
+       2 import { useState, type FormEvent } from 'react';
+       3 import { QueryError, Loading } from '@/components/query-status';
+       4 import { Timestamp } from '@/components/timestamp';
+       5 import { fieldErrors } from '@/lib/api-client';
+       6 import { useAddTimelineEntry, useTimeline } from '../incidents-q
+         ueries';
+       7
+       8 /** Live timeline, newest first, with a note box for the scribe
+     … +93 lines (~3 KB) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Now the three pages.
+● Write(apps\web\src\features\incidents\pages\incidents-dashboard-page.tsx)
+  ⎿  Wrote 73 lines to
+     apps\web\src\features\incidents\pages\incidents-dashboard-page.tsx
+       1 import {
+       2   incidentStatusSchema,
+       3   severitySchema,
+       4   type IncidentListQuery,
+       5 } from '@incident/shared';
+       6 import { Button, Card } from '@incident/ui';
+       7 import { Link, useSearchParams } from 'react-router';
+       8 import { Loading, QueryError } from '@/components/query-status';
+       9 import { IncidentFilters } from '../components/incident-filters'
+         ;
+     … +64 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\pages\incident-detail-page.tsx)
+  ⎿  Wrote 74 lines to
+     apps\web\src\features\incidents\pages\incident-detail-page.tsx
+       1 import { Card } from '@incident/ui';
+       2 import { Link, useParams } from 'react-router';
+       3 import { Loading, QueryError } from '@/components/query-status';
+       4 import { Timestamp } from '@/components/timestamp';
+       5 import { EditableText } from '../components/editable-text';
+       6 import { IncidentSidebar } from '../components/incident-sidebar'
+         ;
+       7 import { IncidentTimeline } from '../components/incident-timelin
+         e';
+       8 import { SeverityBadge } from '../components/severity-badge';
+     … +66 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\pages\declare-incident-page.tsx)
+  ⎿  Wrote 18 lines to
+     apps\web\src\features\incidents\pages\declare-incident-page.tsx
+       1 import { Card } from '@incident/ui';
+       2 import { Link } from 'react-router';
+       3 import { DeclareIncidentForm } from '../components/declare-incid
+         ent-form';
+       4
+       5 /** Declare screen (FR-1.1). Built phone-first: people declare f
+         rom wherever they are (NFR-10). */
+       6 export function DeclareIncidentPage() {
+       7   return (
+       8     <div className="mx-auto flex w-full max-w-xl flex-col gap-5"
+     … +11 lines (ctrl+o to expand)
+
+● Write(apps\web\src\features\incidents\components\declare-incident-form.tsx)
+  ⎿  Wrote 148 lines to
+     apps\web\src\features\incidents\components\declare-incident-form.tsx
+       1 import {
+       2   declareIncidentSchema,
+       3   SEVERITIES,
+       4   UPDATE_CADENCE_MINUTES,
+       5   type Severity,
+       6 } from '@incident/shared';
+       7 import { Button, cn, FieldError, Input, Label } from '@incident/
+         ui';
+       8 import { useState, type FormEvent } from 'react';
+       9 import { useNavigate } from 'react-router';
+     … +139 lines (ctrl+o to expand)
+
+● Update(apps\web\src\features\incidents\components\declare-incident-form.tsx)
+  ⎿  Added 1 line, removed 1 line
+      125            checked={isPrivate}
+      126            onChange={(e) => setIsPrivate(e.target.checked)}
+      127          />
+      128 -        Private incident (only people with a role can see it) 
+      128 +        Mark as private                                       
+      129        </label>
+      130 
+      131        {declare.isError && !Object.keys(fieldErrors(declare.err
+           or)).length && (
+
+● Write(apps\web\src\components\layout\app-shell.tsx)
+  ⎿  Added 44 lines, removed 26 lines
+       1  import { cn } from '@incident/ui';
+       2  import { NavLink, Outlet } from 'react-router';
+       3 +import { ApiStatus } from '@/features/health/api-status';      
+       4 
+       4 -/** Add a link here as each screen is built. */                
+       5 +/** Add a link here as each screen is built (Search in M8, Serv
+         +ices and Admin in M1). */                                      
+       6  const NAV_ITEMS = [{ to: '/', label: 'Dashboard', end: true }];
+       7 
+       8  export function AppShell() {
+       9    return (
+       9 -    <div className="flex min-h-dvh flex-col md:flex-row">      
+      10 +    <div className="flex min-h-dvh flex-col bg-muted/30">      
+      11        <a
+      12          href="#main"
+      13          className="sr-only focus:not-sr-only focus:absolute foc
+          us:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-backgro
+          und focus:px-3 focus:py-2"
+     ...
+      15          Skip to content
+      16        </a>
+      17 
+      17 -      <aside className="border-b bg-card md:w-60 md:border-b-0 
+         -md:border-r">                                                  
+      18 -        <div className="flex h-14 items-center px-4 font-semibo
+         -ld">Incidents</div>                                            
+      19 -        <nav aria-label="Main">                                
+      20 -          <ul className="flex gap-1 overflow-x-auto px-2 pb-2 m
+         -d:flex-col md:pb-0">                                           
+      21 -            {NAV_ITEMS.map(({ to, label, end }) => (           
+      22 -              <li key={to}>                                    
+      23 -                <NavLink                                       
+      24 -                  to={to}                                      
+      25 -                  end={end}                                    
+      26 -                  className={({ isActive }) =>                 
+      27 -                    cn(                                        
+      28 -                      'flex items-center rounded-md px-3 py-2 t
+         -ext-sm hover:bg-accent',                                       
+      29 -                      isActive && 'bg-accent font-medium',     
+      30 -                    )                                          
+      31 -                  }                                            
+      32 -                >                                              
+      33 -                  {label}                                      
+      34 -                </NavLink>                                     
+      35 -              </li>                                            
+      36 -            ))}                                                
+      37 -          </ul>                                                
+      38 -        </nav>                                                 
+      39 -      </aside>                                                 
+      18 +      <header className="border-b bg-card">                    
+      19 +        <div className="mx-auto flex h-14 max-w-7xl items-cente
+         +r gap-6 px-4 md:px-8">                                         
+      20 +          <span className="flex items-center gap-2 font-bold"> 
+      21 +            <svg                                               
+      22 +              aria-hidden="true"                               
+      23 +              viewBox="0 0 24 24"                              
+      24 +              className="size-5 stroke-primary"                
+      25 +              fill="none"                                      
+      26 +              strokeWidth="2.2"                                
+      27 +              strokeLinecap="round"                            
+      28 +              strokeLinejoin="round"                           
+      29 +            >                                                  
+      30 +              <path d="M12 3 2 20h20L12 3z" />                 
+      31 +              <path d="M12 10v4M12 17h.01" />                  
+      32 +            </svg>                                             
+      33 +            Incidents                                          
+      34 +          </span>                                              
+      35 +          <nav aria-label="Main" className="flex-1">           
+      36 +            <ul className="flex gap-1">                        
+      37 +              {NAV_ITEMS.map(({ to, label, end }) => (         
+      38 +                <li key={to}>                                  
+      39 +                  <NavLink                                     
+      40 +                    to={to}                                    
+      41 +                    end={end}                                  
+      42 +                    className={({ isActive }) =>               
+      43 +                      cn(                                      
+      44 +                        'rounded-md px-3 py-2 text-sm font-medi
+         +um text-muted-foreground hover:bg-accent',                     
+      45 +                        isActive && 'bg-primary/10 text-primary
+         +',                                                             
+      46 +                      )                                        
+      47 +                    }                                          
+      48 +                  >                                            
+      49 +                    {label}                                    
+      50 +                  </NavLink>                                   
+      51 +                </li>                                          
+      52 +              ))}                                              
+      53 +            </ul>                                              
+      54 +          </nav>                                               
+      55 +          <ApiStatus />                                        
+      56 +        </div>                                                 
+      57 +      </header>                                                
+      58 
+      41 -      <main id="main" className="flex-1 p-4 md:p-8">           
+      59 +      <main id="main" className="mx-auto w-full max-w-7xl flex-
+         +1 px-4 py-6 md:px-8 md:py-8">                                  
+      60          <Outlet />
+      61        </main>
+      62      </div>
+
+● Write(apps\web\src\router.tsx)
+  ⎿  Added 18 lines, removed 3 lines
+       1  import { createBrowserRouter } from 'react-router';
+       2 -import { AppShell } from './components/app-shell';             
+       3 -import { DashboardPage } from './routes/dashboard';            
+       2 +import { AppShell } from './components/layout/app-shell';      
+       3 +import { IncidentsDashboardPage } from './features/incidents/pa
+         +ges/incidents-dashboard-page';                                 
+       4  import { NotFoundPage } from './routes/not-found';
+       5 
+       6 +/** The dashboard loads with the app; other screens load on fir
+         +st visit to keep it light. */                                  
+       7  export const router = createBrowserRouter([
+       8    {
+       9      path: '/',
+      10      element: <AppShell />,
+      11      children: [
+      11 -      { index: true, element: <DashboardPage /> },             
+      12 +      { index: true, element: <IncidentsDashboardPage /> },    
+      13 +      {                                                        
+      14 +        path: 'incidents/new',                                 
+      15 +        lazy: () =>                                            
+      16 +          import('./features/incidents/pages/declare-incident-p
+         +age').then((m) => ({                                           
+      17 +            Component: m.DeclareIncidentPage,                  
+      18 +          })),                                                 
+      19 +      },                                                       
+      20 +      {                                                        
+      21 +        path: 'incidents/:id',                                 
+      22 +        lazy: () =>                                            
+      23 +          import('./features/incidents/pages/incident-detail-pa
+         +ge').then((m) => ({                                            
+      24 +            Component: m.IncidentDetailPage,                   
+      25 +          })),                                                 
+      26 +      },                                                       
+      27        { path: '*', element: <NotFoundPage /> },
+      28      ],
+      29    },
+
+● Next I'll make the query client skip retries on 4xx errors, then check
+  everything.
+
+● Update(apps\web\src\main.tsx)
+  ⎿  Added 7 lines, removed 1 line
+       2  import { StrictMode } from 'react';
+       3  import { createRoot } from 'react-dom/client';
+       4  import { RouterProvider } from 'react-router';
+       5 +import { ApiError } from './lib/api-client';                   
+       6  import { router } from './router';
+       7  import './index.css';
+       8 
+       9  const queryClient = new QueryClient({
+      10    defaultOptions: {
+      10 -    queries: { staleTime: 30_000, retry: 1 },                  
+      11 +    queries: {                                                 
+      12 +      staleTime: 30_000,                                       
+      13 +      // A 4xx will not fix itself; retry only network and serv
+         +er errors.                                                     
+      14 +      retry: (count, error) =>                                 
+      15 +        count < 1 && !(error instanceof ApiError && error.statu
+         +s >= 400 && error.status < 500),                               
+      16 +    },                                                         
+      17    },
+      18  });
+      19 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Lint passes. I'll run each package's own typecheck, tests and build to be
+  sure.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Everything passes, but the main bundle is 704 kB, which isn't lightweight.
+  I'll find out what's in it.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+> <ide_opened_file>The user opened the file
+  c:\Users\anjali.shinde_codita\Desktop\claude
+  training\assignment\apps\web\src\components\app-shell.tsx in the IDE. This
+  may or may not be related to the current task.</ide_opened_file>
+  so while FE is building start developing BE apis as well and take refrence
+  from FE code to undestand the api reauired and response type and other things
+  and simutaneouly bind the api at proper place as wekk
+
+● The backend APIs are already built and running against the shared contract,
+  and the frontend hooks call them. The production bundle is large because
+  Vite's loadEnv picks up NODE_ENV=development from the root .env, so I'll read
+  only PORT from that file. · summary
+
+● Update(apps\web\vite.config.ts)
+  ⎿  Added 14 lines, removed 4 lines
+       1 +import { existsSync, readFileSync } from 'node:fs';            
+       2  import { fileURLToPath, URL } from 'node:url';
+       3  import tailwindcss from '@tailwindcss/vite';
+       4  import react from '@vitejs/plugin-react';
+       4 -import { loadEnv } from 'vite';                                
+       5  import { defineConfig } from 'vitest/config';
+       6 
+       7 -export default defineConfig(({ mode }) => {                    
+       8 -  // Read the API port from the repo-root .env so the proxy alw
+         -ays targets our API.                                           
+       9 -  const env = loadEnv(mode, fileURLToPath(new URL('../..', impo
+         -rt.meta.url)), '');                                            
+       7 +/**                                                            
+       8 + * Read only PORT from the repo-root .env so the proxy targets 
+         +our API. Vite's loadEnv                                        
+       9 + * is avoided on purpose: it picks up NODE_ENV=development from
+         + that file and makes                                           
+      10 + * production builds bundle React's development code.          
+      11 + */                                                            
+      12 +function apiPort(): string {                                   
+      13 +  const file = fileURLToPath(new URL('../../.env', import.meta.
+         +url));                                                         
+      14 +  const match = existsSync(file) ? /^PORT=(\d+)/m.exec(readFile
+         +Sync(file, 'utf8')) : null;                                    
+      15 +  return process.env.PORT ?? match?.[1] ?? '4000';             
+      16 +}                                                              
+      17 
+      18 +export default defineConfig(() => {                            
+      19 +  const env = { PORT: apiPort() };                             
+      20 +                                                               
+      21    return {
+      22      plugins: [react(), tailwindcss()],
+      23      resolve: {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The build now uses production React, with the main bundle down from 207 kB to
+  144 kB gzipped. I'm running the web dev server against the running API next to
+  check the proxy and API binding. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The dev server serves the pages, proxies to the API, and compiles every
+  feature module. Last steps: Prettier, and a short note on the web folder
+  structure in the README.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(README.md)
+  ⎿  Added 23 lines
+      49  | `pnpm db:migrate` | Create and apply a new migration from `sc
+          hema.prisma` |
+      50  | `pnpm db:studio`  | Open Prisma Studio
+                       |
+      51 
+      52 +## Code layout                                                 
+      53 +                                                               
+      54 +The API contract lives in `packages/shared` (Zod schemas, state
+         + machine). The API validates                                   
+      55 +input with it and the web app parses every response with it, so
+         + the two cannot drift.                                         
+      56 +                                                               
+      57 +```                                                            
+      58 +apps/api/src/                                                  
+      59 +  common/        WorkspaceContext, ZodValidationPipe           
+      60 +  <feature>/     module, controller, service (+ mapper, tests) 
+      61 +apps/web/src/                                                  
+      62 +  components/    app-wide pieces: layout, Timestamp, Loading/Qu
+         +eryError                                                       
+      63 +  lib/           api-client (one fetch wrapper), format        
+      64 +  features/<feature>/                                          
+      65 +    <feature>-api.ts      typed calls to the API               
+      66 +    <feature>-queries.ts  TanStack Query keys and hooks        
+      67 +    components/           pieces only this feature uses        
+      68 +    pages/                routed screens (lazy-loaded in router
+         +.tsx)                                                          
+      69 +packages/ui/     generic components with no domain knowledge (B
+         +utton, Badge, Table, Input…)                                   
+      70 +```                                                            
+      71 +                                                               
+      72 +A component that knows about incidents stays in `features/incid
+         +ents`. Move it to                                              
+      73 +`packages/ui` only when it is generic.                         
+      74 +                                                               
+      75  ## Conventions
+      76 
+      77  - One short-lived branch and one pull request per task: `feat/m
+          2-declare-incident`, `fix/...`;
+
+● Final full check after formatting: lint, typecheck and tests across every
+  package.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● That failure is a Windows file lock: the API I left running holds Prisma's
+  engine file, so prisma generate can't replace it. It's not a code error. I'll
+  run the TypeScript check alone.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I built the backend APIs and the web feature modules together on one shared
+  contract, and the web screens now call the real API. You can try it now: the
+  app is running at http://localhost:5190, with the API on port 4000.
+
+  What I checked:
+  - Lint, typecheck and tests pass in every package: 17 tests in all.
+  - I tested every endpoint against the local database, including a blocked
+    status move (409), field errors on bad input (400) and an unknown incident
+    (404).
+  - The dev server serves the pages and passes /api calls through to the API.
+  - I haven't clicked through the screens in a browser.
+
+  How it's split
+
+  Shared contract (packages/shared (packages/shared/src)): Zod schemas for
+  incidents, services and the timeline, plus the incident state machine (which
+  status moves are allowed) and the update cadence. The API checks input with
+  these schemas and the web app checks every response with them, so the two
+  can't drift apart.
+
+  Backend (apps/api/src):
+
+  ┌───────────────────────────────────────┬─────────────────────────────────┐
+  │               Endpoint                │             Purpose             │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ GET /services                         │ Service list for the declare    │
+  │                                       │ form and filters                │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ GET                                   │ Dashboard; SEV1 first           │
+  │ /incidents?severity&status&serviceId  │                                 │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ GET / PATCH /incidents/:id            │ Incident page; edit impact and  │
+  │                                       │ hypothesis                      │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ POST /incidents                       │ Declare an incident             │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │                                       │ Move status; blocks moves the   │
+  │ POST /incidents/:id/status            │ state machine doesn't allow,    │
+  │                                       │ and two people clicking at once │
+  ├───────────────────────────────────────┼─────────────────────────────────┤
+  │ GET / POST /incidents/:id/timeline    │ Timeline in pages; add a note   │
+  └───────────────────────────────────────┴─────────────────────────────────┘
+
+  - Status changes and declaring write system entries to the timeline
+    automatically.
+  - There's a new database migration (service, incident, incident_service,
+    timeline_entry), and the seed now adds 5 sample services.
+
+  Web (apps/web/src):
+  - features/incidents/ holds the API calls, the query hooks, the components
+    only incidents use, and 3 pages: dashboard, incident page and declare.
+  - features/services/ and features/health/ work the same way.
+  - Generic pieces (Badge, Table, Input, Select, Textarea, Label, FieldError)
+    are in packages/ui. Anything that knows about incidents stays in its feature
+    folder.
+  - App-wide pieces are Timestamp (local time, UTC on hover), Loading,
+    QueryError and a single api-client that every call goes through.
+
+  Keeping it light
+
+  - Bundle bug fixed: the production build was shipping React's development
+    code. Vite was reading NODE_ENV=development from the root .env. The main
+    bundle dropped from 207 kB to 144 kB gzipped.
+  - The declare and incident pages load only when first opened, at about 2 kB
+    each.
+  - No new libraries were added: forms are plain React and dropdowns are native
+    selects.
+
+  Not done yet
+
+  - Private incidents aren't hidden from anyone yet. The flag is saved, but
+    hiding them needs sign-in and roles, which don't exist yet. For the same
+    reason, "only the IC can move status" isn't enforced.
+  - Not in this slice: roles, paging, Slack, action items and the postmortem
+    screen. Each needs a later milestone (sign-in, M4 to M8). I left them off
+    the screens rather than showing fake data.
+  - Pages poll for changes every 10 to 30 seconds. The live connection that will
+    replace this is planned for M3.
+  - Root scripts fail in Git Bash: commands like pnpm db:deploy call pnpm, which
+    isn't found there. I ran each package's scripts directly instead.
+
+  The API and web dev servers are still running from this session. Want me to
+  stop them?
+
+> make sure all instruction are listed in claude.md and make FE and BE md
+
+  Ran 1 shell command (ctrl+o to expand)
+● No CLAUDE.md files exist yet, so I'll write three. Claude Code loads the root
+  one every session, and loads a folder's CLAUDE.md when working in that folder.
+
+● Write(CLAUDE.md)
+  ⎿  Wrote 119 lines to CLAUDE.md
+       1 # Incident management app
+       2
+       3 One pilot team runs an incident from declaration to postmortem i
+         n the web app and Slack.
+       4 Built by one developer in milestones M0 to M9 (see the implement
+         ation plan). Internal use,
+       5 one company, but every record carries `workspace_id` so it can g
+         o multi-tenant later.
+       6
+       7 Detailed rules per side:
+     … +112 lines (ctrl+o to expand)
+
+● Write(apps\web\CLAUDE.md)
+  ⎿  Wrote 89 lines to apps\web\CLAUDE.md
+       1 # Web app (frontend)
+       2
+       3 React 19 + Vite 6, React Router 7, TanStack Query 5, Tailwind CS
+         S 4, shadcn/ui components
+       4 from `@incident/ui`. The root [CLAUDE.md](../../CLAUDE.md) rules
+          apply too.
+       5
+       6 ## Structure
+       7
+       8 ```
+     … +81 lines (ctrl+o to expand)
+
+● Write(apps\api\CLAUDE.md)
+  ⎿  Wrote 94 lines to apps\api\CLAUDE.md
+       1 # API (backend)
+       2
+       3 NestJS 11 on Express 5, Prisma 6 on PostgreSQL 16, Zod validatio
+         n, pino logs, Sentry.
+       4 Compiles to CommonJS. The root [CLAUDE.md](../../CLAUDE.md) rule
+         s apply too.
+       5
+       6 ## Structure
+       7
+       8 ```
+     … +86 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Written for: you, and Claude in future sessions on this repo.
+
+  I added three instruction files. Claude Code reads the root one every session,
+  and reads a folder's file when working in that folder.
+
+  CLAUDE.md, project-wide rules:
+  - Your instructions from this session: keep it lightweight (no new library
+    without asking), one shared API contract, build each feature as a full slice
+    from database to screen, follow the design canvas, and don't show fake data
+    for features that come later.
+  - A "what goes where" table: packages/shared, packages/db, packages/ui,
+    app-wide components, or a feature folder.
+  - Commands for this machine: use corepack pnpm in Git Bash, rebuild shared and
+    db after changing them, and stop the API before prisma generate.
+  - Database and code standards: workspace ID on every query, migrations only,
+    strict TypeScript, kebab-case file names, named exports, Prettier settings,
+    accessibility rules.
+  - The plan's working conventions: branches, Conventional Commits, definition
+    of done, secrets, ADRs, and commit or push only when asked.
+  - Your session-export rule: one sessions/sessN.md per session, never merged.
+  - Current status: what's built and what's still missing.
+
+  apps/web/CLAUDE.md, frontend:
+  - Folder layout and the steps for adding a screen or API call.
+  - Where components go, and where state lives: TanStack Query, useState or the
+    URL.
+  - How forms check input with the shared Zod schemas.
+  - Loading, error and empty states; the <Timestamp> rule; styling with theme
+    tokens; severity colours; phone-first layout.
+  - The Vite loadEnv trap that shipped React's development code, and a
+    bundle-size target.
+
+  apps/api/CLAUDE.md, backend:
+  - Module layout and the steps for adding an endpoint.
+  - Rules: workspace filter on every query, status moves only through the shared
+    state machine, timeline entries written in the same transaction as the
+    change, a 409 when two people change the same incident, cursor paging.
+  - Gotchas: importing injected classes with import { type … } breaks dependency
+    injection, and which Nest error to use for which case.
+  - What changes once sign-in lands, and a table of every endpoint.
+
+  Nothing is committed. Say if you want any rule worded differently.
